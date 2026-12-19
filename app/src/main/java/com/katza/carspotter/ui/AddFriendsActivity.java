@@ -1,11 +1,15 @@
-package com.katza.carspotter;
+package com.katza.carspotter.ui;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.katza.carspotter.R;
 
 public class AddFriendsActivity extends AppCompatActivity {
 
@@ -24,6 +28,11 @@ public class AddFriendsActivity extends AppCompatActivity {
 
         searchResultsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
 
-        backButton.setOnClickListener(v -> finish());
+        backButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
     }
 }
