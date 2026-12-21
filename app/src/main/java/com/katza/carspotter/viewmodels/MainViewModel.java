@@ -1,12 +1,16 @@
 package com.katza.carspotter.viewmodels;
 
 import android.graphics.Bitmap;
+import android.os.SystemClock;
 
+import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.katza.carspotter.BuildConfig;
 import com.katza.carspotter.models.CarScan;
+import com.katza.carspotter.network.CarNetClient;
 import com.katza.carspotter.repositories.CarRepository;
 import com.katza.carspotter.utils.ImageUtils;
 
@@ -14,10 +18,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainViewModel extends ViewModel {
+    private static final long MIN_REQUEST_INTERVAL_MS = 1100L;
+
     private final CarRepository carRepository = new CarRepository();
+    private final CarNetClient carNetClient = new CarNetClient(BuildConfig.CARNET_API_KEY);
     private final MutableLiveData<List<CarScan>> scansLiveData =
             new MutableLiveData<List<CarScan>>(new ArrayList<CarScan>());
     private final MutableLiveData<String> statusMessageLiveData = new MutableLiveData<String>();
+
+    private boolean isRecognizing = false;
+    private long lastRequestTimeMs = 0L;
 
     public LiveData<List<CarScan>> getScans() {
         return scansLiveData;
@@ -52,28 +62,64 @@ public class MainViewModel extends ViewModel {
     }
 
     public void onCarScanned(Bitmap squarePhoto) {
-        final CarScan newScan = new CarScan("Toyota", "Corolla", "XII (E210)", "White", 0.94);
-        newScan.setPhoto(squarePhoto);
-        String encoded = ImageUtils.bitmapToBase64(squarePhoto, 256, 70);
-        newScan.setPhotoBase64(encoded);
-
-        List<CarScan> current = new ArrayList<CarScan>();
-        if (scansLiveData.getValue() != null) {
-            current.addAll(scansLiveData.getValue());
+        if (squarePhoto == null) {
+            statusMessageLiveData.setValue("No photo captured");
+            return;
         }
-        current.add(0, newScan);
-        scansLiveData.setValue(current);
+        if (isRecognizing) {
+            statusMessageLiveData.setValue("Already recognizing a car...");
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastRequestTimeMs < MIN_REQUEST_INTERVAL_MS) {
+            statusMessageLiveData.setValue("Please wait a second before scanning again");
+            return;
+        }
 
-        carRepository.saveCarScan(newScan, new CarRepository.OnSaveCallback() {
+        isRecognizing = true;
+        lastRequestTimeMs = now;
+        statusMessageLiveData.setValue("Recognizing car...");
+
+        final String encoded = ImageUtils.bitmapToBase64(squarePhoto, 256, 70);
+
+        carNetClient.recognizeCar(squarePhoto, new CarNetClient.RecognitionCallback() {
             @Override
-            public void onSuccess() {
-                statusMessageLiveData.setValue("Car scan saved");
+            public void onSuccess(@NonNull CarScan recognizedScan) {
+                isRecognizing = false;
+                recognizedScan.setPhoto(squarePhoto);
+                recognizedScan.setPhotoBase64(encoded);
+
+                List<CarScan> current = new ArrayList<CarScan>();
+                if (scansLiveData.getValue() != null) {
+                    current.addAll(scansLiveData.getValue());
+                }
+                current.add(0, recognizedScan);
+                scansLiveData.setValue(current);
+
+                carRepository.saveCarScan(recognizedScan, new CarRepository.OnSaveCallback() {
+                    @Override
+                    public void onSuccess() {
+                        statusMessageLiveData.setValue("Car scan saved");
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        statusMessageLiveData.setValue("Saved locally, Firestore sync failed");
+                    }
+                });
             }
 
             @Override
-            public void onError(Exception e) {
-                statusMessageLiveData.setValue("Saved locally, Firestore sync failed");
+            public void onError(@NonNull Exception error) {
+                isRecognizing = false;
+                statusMessageLiveData.setValue("Scan failed: " + error.getMessage());
             }
         });
+    }
+
+    @Override
+    protected void onCleared() {
+        super.onCleared();
+        carNetClient.shutdown();
     }
 }

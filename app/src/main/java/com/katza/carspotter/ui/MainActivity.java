@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.MenuItem;
@@ -30,6 +31,7 @@ import com.katza.carspotter.R;
 import com.katza.carspotter.models.CarScan;
 import com.katza.carspotter.viewmodels.MainViewModel;
 
+import java.io.File;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -40,23 +42,101 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView scansRecyclerView;
     private CarScanAdapter scanAdapter;
 
+    private Uri pendingPhotoUri;
+
+    private void openCamera() {
+        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        try {
+            File cacheDir = new File(getCacheDir(), "camera_scans");
+            if (!cacheDir.exists()) {
+                cacheDir.mkdirs();
+            }
+            File photoFile = File.createTempFile("car_", ".jpg", cacheDir);
+            pendingPhotoUri = androidx.core.content.FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    photoFile
+            );
+            takePictureIntent.putExtra(MediaStore.EXTRA_OUTPUT, pendingPhotoUri);
+            takePictureIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            cameraLauncher.launch(takePictureIntent);
+        } catch (ActivityNotFoundException | java.io.IOException e) {
+            pendingPhotoUri = null;
+            Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private Bitmap decodeAndRotateBitmap(Uri uri) {
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) return null;
+            Bitmap decoded = android.graphics.BitmapFactory.decodeStream(in);
+            if (decoded == null) return null;
+
+            try (java.io.InputStream exifIn = getContentResolver().openInputStream(uri)) {
+                if (exifIn == null) return decoded;
+                androidx.exifinterface.media.ExifInterface exif =
+                        new androidx.exifinterface.media.ExifInterface(exifIn);
+                int orientation = exif.getAttributeInt(
+                        androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
+                        androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL
+                );
+                int degrees = 0;
+                if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90) degrees = 90;
+                else if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180) degrees = 180;
+                else if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270) degrees = 270;
+
+                if (degrees == 0) return decoded;
+                android.graphics.Matrix matrix = new android.graphics.Matrix();
+                matrix.postRotate(degrees);
+                Bitmap rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+                if (rotated != decoded) decoded.recycle();
+                return rotated;
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void deleteTempPhoto(Uri uri) {
+        if (uri != null) {
+            getContentResolver().delete(uri, null, null);
+        }
+    }
+
     private final ActivityResultLauncher<Intent> cameraLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             new ActivityResultCallback<ActivityResult>() {
                 @Override
                 public void onActivityResult(ActivityResult result) {
-                    Bitmap squareCarPhoto = null;
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Uri photoUri = pendingPhotoUri;
+                    pendingPhotoUri = null;
+
+                    if (result.getResultCode() != RESULT_OK) {
+                        deleteTempPhoto(photoUri);
+                        return;
+                    }
+
+                    Bitmap rawPhoto = null;
+                    if (photoUri != null) {
+                        rawPhoto = decodeAndRotateBitmap(photoUri);
+                        deleteTempPhoto(photoUri);
+                    }
+
+                    if (rawPhoto == null && result.getData() != null) {
                         Bundle extras = result.getData().getExtras();
                         if (extras != null) {
-                            Bitmap rawPhoto = (Bitmap) extras.get("data");
-                            if (rawPhoto != null) {
-                                squareCarPhoto = cropToSquare(rawPhoto);
-                                Toast.makeText(MainActivity.this, "Car photo captured!", Toast.LENGTH_SHORT).show();
-                            }
+                            rawPhoto = (Bitmap) extras.get("data");
                         }
-                        viewModel.onCarScanned(squareCarPhoto);
                     }
+
+                    if (rawPhoto == null) {
+                        Toast.makeText(MainActivity.this, "Could not read captured photo", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    Bitmap squareCarPhoto = cropToSquare(rawPhoto);
+                    Toast.makeText(MainActivity.this, "Car photo captured!", Toast.LENGTH_SHORT).show();
+                    viewModel.onCarScanned(squareCarPhoto);
                 }
             }
     );
@@ -142,15 +222,6 @@ public class MainActivity extends AppCompatActivity {
         });
 
         viewModel.loadScans();
-    }
-
-    private void openCamera() {
-        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        try {
-            cameraLauncher.launch(takePictureIntent);
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Error: " + e, Toast.LENGTH_SHORT).show();
-        }
     }
 
     private Bitmap cropToSquare(Bitmap bitmap) {
