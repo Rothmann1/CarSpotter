@@ -11,8 +11,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.katza.carspotter.R;
+import com.katza.carspotter.models.CarRarity;
 import com.katza.carspotter.models.CarScan;
 import com.katza.carspotter.utils.ImageUtils;
+
+import android.graphics.drawable.GradientDrawable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +57,13 @@ public class CarScanAdapter extends RecyclerView.Adapter<CarScanAdapter.ScanView
                 + (scan.getModel() != null ? scan.getModel() : "");
         holder.carNameTextView.setText(name.trim().isEmpty() ? "Unknown Car" : name.trim());
 
+        CarRarity rarity = CarRarity.fromString(scan.getRarity());
+        holder.rarityBadgeTextView.setText(rarity.getDisplayName().toUpperCase());
+        GradientDrawable bgDrawable = (GradientDrawable) holder.rarityBadgeTextView.getBackground();
+        if (bgDrawable != null) {
+            bgDrawable.setColor(rarity.getColorHex());
+        }
+
         if (photo == null && scan.getPhotoBase64() != null) {
             photo = ImageUtils.base64ToBitmap(scan.getPhotoBase64());
             scan.setPhoto(photo);
@@ -86,11 +96,13 @@ public class CarScanAdapter extends RecyclerView.Adapter<CarScanAdapter.ScanView
     static class ScanViewHolder extends RecyclerView.ViewHolder {
         final ImageView carImageView;
         final TextView carNameTextView;
+        final TextView rarityBadgeTextView;
 
         ScanViewHolder(@NonNull View itemView) {
             super(itemView);
             carImageView = itemView.findViewById(R.id.carImageView);
             carNameTextView = itemView.findViewById(R.id.carNameTextView);
+            rarityBadgeTextView = itemView.findViewById(R.id.rarityBadgeTextView);
         }
     }
 }

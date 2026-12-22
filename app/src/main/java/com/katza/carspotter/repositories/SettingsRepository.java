@@ -23,4 +23,14 @@ public class SettingsRepository {
         editor.putBoolean(KEY_NOTIFICATIONS, enabled);
         editor.apply();
     }
+
+    public boolean isDarkModeEnabled() {
+        return sharedPreferences.getBoolean("dark_mode_enabled", false);
+    }
+
+    public void setDarkModeEnabled(boolean enabled) {
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        editor.putBoolean("dark_mode_enabled", enabled);
+        editor.apply();
+    }
 }

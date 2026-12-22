@@ -15,6 +15,7 @@ public class CarScan {
     private String color;
     private double confidence;
     private long timestamp;
+    private String rarity = "COMMON";
     private String photoBase64;
     private transient Bitmap photo;
 
@@ -39,6 +40,8 @@ public class CarScan {
     public String getColor() { return color; }
     public double getConfidence() { return confidence; }
     public long getTimestamp() { return timestamp; }
+    public String getRarity() { return rarity; }
+    public void setRarity(String rarity) { this.rarity = rarity; }
     public String getPhotoBase64() { return photoBase64; }
 
     public void setPhotoBase64(String photoBase64) {

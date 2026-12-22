@@ -4,35 +4,53 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="4dp">
+    android:layout_margin="6dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="6dp"
+    app:cardBackgroundColor="@color/card_background">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="16dp">
+        android:orientation="vertical"
+        android:padding="8dp">
 
-        <!-- Placeholder for the car picture -->
+        <!-- Car Image (Trading Card Art Window) -->
         <ImageView
             android:id="@+id/carImageView"
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:background="#EEEEEE"
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:background="#1E1E1E"
             android:scaleType="centerCrop"
             android:contentDescription="Car Image" />
 
-        <!-- Car Model Name -->
+        <!-- Car Name & Rarity -->
         <TextView
             android:id="@+id/carNameTextView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Car Model Name"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/rarityBadgeTextView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="16dp"
-            android:text="Car Model Name"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="6dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:text="COMMON"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:background="@drawable/bg_rarity_badge" />
 
     </LinearLayout>
 

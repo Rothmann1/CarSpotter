@@ -9,10 +9,12 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.katza.carspotter.BuildConfig;
+import com.katza.carspotter.models.CarRarity;
 import com.katza.carspotter.models.CarScan;
 import com.katza.carspotter.network.CarNetClient;
 import com.katza.carspotter.repositories.CarRepository;
 import com.katza.carspotter.utils.ImageUtils;
+import com.katza.carspotter.utils.RarityCalculator;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,8 +47,14 @@ public class MainViewModel extends ViewModel {
                         List<CarScan> safeList = scans != null ? scans : new ArrayList<CarScan>();
                         for (int i = 0; i < safeList.size(); i++) {
                             CarScan scan = safeList.get(i);
-                            if (scan != null && scan.getPhoto() == null && scan.getPhotoBase64() != null) {
-                                scan.setPhoto(ImageUtils.base64ToBitmap(scan.getPhotoBase64()));
+                            if (scan != null) {
+                                CarRarity calculated = RarityCalculator.calculateRarity(scan.getMake(), scan.getModel());
+                                if (calculated != CarRarity.COMMON) {
+                                    scan.setRarity(calculated.name());
+                                }
+                                if (scan.getPhoto() == null && scan.getPhotoBase64() != null) {
+                                    scan.setPhoto(ImageUtils.base64ToBitmap(scan.getPhotoBase64()));
+                                }
                             }
                         }
                         scansLiveData.setValue(safeList);
@@ -95,6 +103,9 @@ public class MainViewModel extends ViewModel {
 
                 recognizedScan.setPhoto(squarePhoto);
                 recognizedScan.setPhotoBase64(encoded);
+
+                CarRarity rarity = RarityCalculator.calculateRarity(recognizedScan.getMake(), recognizedScan.getModel());
+                recognizedScan.setRarity(rarity.name());
 
                 List<CarScan> current = new ArrayList<CarScan>();
                 if (scansLiveData.getValue() != null) {

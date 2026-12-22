@@ -16,6 +16,7 @@ public class SettingsViewModel extends AndroidViewModel {
     private final CarRepository carRepository;
     private final UserRepository userRepository;
     private final MutableLiveData<Boolean> notificationsEnabled = new MutableLiveData<Boolean>();
+    private final MutableLiveData<Boolean> darkModeEnabled = new MutableLiveData<Boolean>();
     private final MutableLiveData<Boolean> resetInProgress = new MutableLiveData<Boolean>(false);
     private final MutableLiveData<String> toastMessage = new MutableLiveData<String>();
 
@@ -28,11 +29,16 @@ public class SettingsViewModel extends AndroidViewModel {
         this.carRepository = new CarRepository();
         this.userRepository = new UserRepository();
         this.notificationsEnabled.setValue(settingsRepository.isNotificationsEnabled());
+        this.darkModeEnabled.setValue(settingsRepository.isDarkModeEnabled());
         loadUserProfile();
     }
 
     public LiveData<Boolean> getNotificationsEnabled() {
         return notificationsEnabled;
+    }
+
+    public LiveData<Boolean> getDarkModeEnabled() {
+        return darkModeEnabled;
     }
 
     public LiveData<Boolean> getResetInProgress() {
@@ -65,6 +71,17 @@ public class SettingsViewModel extends AndroidViewModel {
         notificationsEnabled.setValue(enabled);
         String status = enabled ? "enabled" : "disabled";
         toastMessage.setValue("Notifications " + status);
+    }
+
+    public void updateDarkModeEnabled(boolean enabled) {
+        settingsRepository.setDarkModeEnabled(enabled);
+        darkModeEnabled.setValue(enabled);
+        if (enabled) {
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO);
+        }
+        toastMessage.setValue("Dark mode " + (enabled ? "enabled" : "disabled"));
     }
 
     public void resetProgress() {
