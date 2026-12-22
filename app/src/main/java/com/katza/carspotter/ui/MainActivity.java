@@ -66,37 +66,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private Bitmap decodeAndRotateBitmap(Uri uri) {
-        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-            if (in == null) return null;
-            Bitmap decoded = android.graphics.BitmapFactory.decodeStream(in);
-            if (decoded == null) return null;
-
-            try (java.io.InputStream exifIn = getContentResolver().openInputStream(uri)) {
-                if (exifIn == null) return decoded;
-                androidx.exifinterface.media.ExifInterface exif =
-                        new androidx.exifinterface.media.ExifInterface(exifIn);
-                int orientation = exif.getAttributeInt(
-                        androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
-                        androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL
-                );
-                int degrees = 0;
-                if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90) degrees = 90;
-                else if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180) degrees = 180;
-                else if (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270) degrees = 270;
-
-                if (degrees == 0) return decoded;
-                android.graphics.Matrix matrix = new android.graphics.Matrix();
-                matrix.postRotate(degrees);
-                Bitmap rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
-                if (rotated != decoded) decoded.recycle();
-                return rotated;
-            }
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     private void deleteTempPhoto(Uri uri) {
         if (uri != null) {
             getContentResolver().delete(uri, null, null);
@@ -118,7 +87,7 @@ public class MainActivity extends AppCompatActivity {
 
                     Bitmap rawPhoto = null;
                     if (photoUri != null) {
-                        rawPhoto = decodeAndRotateBitmap(photoUri);
+                        rawPhoto = com.katza.carspotter.utils.ImageUtils.decodeAndRotateBitmap(MainActivity.this, photoUri);
                         deleteTempPhoto(photoUri);
                     }
 
@@ -134,7 +103,7 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
 
-                    Bitmap squareCarPhoto = cropToSquare(rawPhoto);
+                    Bitmap squareCarPhoto = com.katza.carspotter.utils.ImageUtils.cropToSquare(rawPhoto);
                     Toast.makeText(MainActivity.this, "Car photo captured!", Toast.LENGTH_SHORT).show();
                     viewModel.onCarScanned(squareCarPhoto);
                 }
@@ -212,6 +181,27 @@ public class MainActivity extends AppCompatActivity {
         scansRecyclerView = findViewById(R.id.scansRecyclerView);
         scansRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         scanAdapter = new CarScanAdapter();
+        scanAdapter.setOnItemLongClickListener(new CarScanAdapter.OnItemLongClickListener() {
+            @Override
+            public boolean onItemLongClick(final CarScan scan, int position) {
+                String name = (scan.getMake() != null ? scan.getMake() : "") + " "
+                        + (scan.getModel() != null ? scan.getModel() : "");
+                String displayName = name.trim().isEmpty() ? "this scan" : name.trim();
+
+                new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Delete Car Scan")
+                        .setMessage("Are you sure you want to delete " + displayName + "?")
+                        .setPositiveButton("Delete", new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                viewModel.deleteScan(scan);
+                            }
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+                return true;
+            }
+        });
         scansRecyclerView.setAdapter(scanAdapter);
 
         viewModel.getScans().observe(this, new Observer<List<CarScan>>() {
@@ -224,15 +214,13 @@ public class MainActivity extends AppCompatActivity {
         viewModel.loadScans();
     }
 
-    private Bitmap cropToSquare(Bitmap bitmap) {
-        int width = bitmap.getWidth();
-        int height = bitmap.getHeight();
-        int newEdge = Math.min(width, height);
-
-        int xOffset = (width - newEdge) / 2;
-        int yOffset = (height - newEdge) / 2;
-
-        return Bitmap.createBitmap(bitmap, xOffset, yOffset, newEdge, newEdge);
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) {
+            startActivity(new Intent(this, AuthActivity.class));
+            finish();
+        }
     }
 
     @Override

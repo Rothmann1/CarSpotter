@@ -6,6 +6,9 @@ import androidx.annotation.NonNull;
 
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.CollectionReference;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -21,12 +24,28 @@ public class CarRepository {
     private static final int BATCH_LIMIT = 450;
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-    public void saveCarScan(CarScan scan, final OnSaveCallback callback) {
-        db.collection("car_scans")
-                .add(scan)
+    private CollectionReference getUserScansCollection() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            return null;
+        }
+        return db.collection("Users").document(user.getUid()).collection("car_scans");
+    }
+
+    public void saveCarScan(final CarScan scan, final OnSaveCallback callback) {
+        CollectionReference userScans = getUserScansCollection();
+        if (userScans == null) {
+            if (callback != null) {
+                callback.onError(new IllegalStateException("User not logged in"));
+            }
+            return;
+        }
+
+        userScans.add(scan)
                 .addOnSuccessListener(new OnSuccessListener<DocumentReference>() {
                     @Override
                     public void onSuccess(DocumentReference documentReference) {
+                        scan.setDocumentId(documentReference.getId());
                         Log.d("firestore", "Scan saved with ID: " + documentReference.getId());
                         if (callback != null) {
                             callback.onSuccess();
@@ -44,15 +63,109 @@ public class CarRepository {
                 });
     }
 
+    public void deleteCarScan(final CarScan scan, final OnDeleteCallback callback) {
+        if (scan == null) {
+            if (callback != null) {
+                callback.onError(new IllegalArgumentException("Scan is null"));
+            }
+            return;
+        }
+
+        CollectionReference userScans = getUserScansCollection();
+        if (userScans == null) {
+            if (callback != null) {
+                callback.onError(new IllegalStateException("User not logged in"));
+            }
+            return;
+        }
+
+        if (scan.getDocumentId() != null && !scan.getDocumentId().isEmpty()) {
+            userScans.document(scan.getDocumentId())
+                    .delete()
+                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+                            Log.d("firestore", "Scan deleted with ID: " + scan.getDocumentId());
+                            if (callback != null) {
+                                callback.onSuccess();
+                            }
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            Log.w("firestore", "Error deleting document", e);
+                            if (callback != null) {
+                                callback.onError(e);
+                            }
+                        }
+                    });
+        } else {
+            userScans.whereEqualTo("timestamp", scan.getTimestamp())
+                    .get()
+                    .addOnSuccessListener(new OnSuccessListener<QuerySnapshot>() {
+                        @Override
+                        public void onSuccess(QuerySnapshot querySnapshot) {
+                            List<DocumentSnapshot> docs = querySnapshot.getDocuments();
+                            if (docs.isEmpty()) {
+                                if (callback != null) {
+                                    callback.onSuccess();
+                                }
+                                return;
+                            }
+                            WriteBatch batch = db.batch();
+                            for (DocumentSnapshot doc : docs) {
+                                batch.delete(doc.getReference());
+                            }
+                            batch.commit()
+                                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                                        @Override
+                                        public void onSuccess(Void unused) {
+                                            if (callback != null) {
+                                                callback.onSuccess();
+                                            }
+                                        }
+                                    })
+                                    .addOnFailureListener(new OnFailureListener() {
+                                        @Override
+                                        public void onFailure(@NonNull Exception e) {
+                                            if (callback != null) {
+                                                callback.onError(e);
+                                            }
+                                        }
+                                    });
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            if (callback != null) {
+                                callback.onError(e);
+                            }
+                        }
+                    });
+        }
+    }
+
     public void getCarScans(final OnScansLoadedListener onLoaded, final OnErrorListener onError) {
-        db.collection("car_scans")
-                .get()
+        CollectionReference userScans = getUserScansCollection();
+        if (userScans == null) {
+            if (onLoaded != null) {
+                onLoaded.onLoaded(new ArrayList<CarScan>());
+            }
+            return;
+        }
+
+        userScans.get()
                 .addOnSuccessListener(new OnSuccessListener<QuerySnapshot>() {
                     @Override
                     public void onSuccess(QuerySnapshot queryDocumentSnapshots) {
                         List<CarScan> scans = new ArrayList<CarScan>();
                         for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                             CarScan scan = doc.toObject(CarScan.class);
+                            if (scan.getDocumentId() == null || scan.getDocumentId().isEmpty()) {
+                                scan.setDocumentId(doc.getId());
+                            }
                             scans.add(scan);
                         }
                         if (onLoaded != null) {
@@ -71,8 +184,15 @@ public class CarRepository {
     }
 
     public void deleteAllCarScans(final OnResetCallback callback) {
-        db.collection("car_scans")
-                .get()
+        CollectionReference userScans = getUserScansCollection();
+        if (userScans == null) {
+            if (callback != null) {
+                callback.onSuccess();
+            }
+            return;
+        }
+
+        userScans.get()
                 .addOnSuccessListener(new OnSuccessListener<QuerySnapshot>() {
                     @Override
                     public void onSuccess(QuerySnapshot queryDocumentSnapshots) {
@@ -131,6 +251,11 @@ public class CarRepository {
     }
 
     public interface OnSaveCallback {
+        void onSuccess();
+        void onError(Exception e);
+    }
+
+    public interface OnDeleteCallback {
         void onSuccess();
         void onError(Exception e);
     }

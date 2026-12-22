@@ -69,6 +69,7 @@
                     android:orientation="vertical"
                     android:layout_marginStart="16dp">
                     <TextView
+                        android:id="@+id/tvUserName"
                         android:text="Your Name"
                         android:textStyle="bold"
                         android:textSize="18sp"

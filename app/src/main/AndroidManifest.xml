@@ -16,7 +16,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.CarSpotter">
         <activity
-            android:name=".ui.MainActivity"
+            android:name=".ui.AuthActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -25,6 +25,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.CompleteRegistrationActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.CarComparisonActivity"
             android:exported="false"

@@ -1,12 +1,14 @@
 package com.katza.carspotter.ui;
 
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.Switch;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -23,6 +25,7 @@ public class SettingsActivity extends AppCompatActivity {
     private Button resetButton;
     private Button logoutButton;
     private ImageButton backButton;
+    private TextView tvUserName;
     private SettingsViewModel viewModel;
 
     @Override
@@ -35,6 +38,29 @@ public class SettingsActivity extends AppCompatActivity {
         switchNotifications = findViewById(R.id.switchNotifications);
         resetButton = findViewById(R.id.resetButton);
         logoutButton = findViewById(R.id.logoutButton);
+        tvUserName = findViewById(R.id.tvUserName);
+
+        viewModel.getUserName().observe(this, new Observer<String>() {
+            @Override
+            public void onChanged(String name) {
+                if (name != null && tvUserName != null) {
+                    tvUserName.setText(name);
+                }
+            }
+        });
+
+        viewModel.getLoggedOut().observe(this, new Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean loggedOut) {
+                if (loggedOut != null && loggedOut) {
+                    Intent intent = new Intent(SettingsActivity.this, AuthActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    Toast.makeText(SettingsActivity.this, "Logged out successfully", Toast.LENGTH_SHORT).show();
+                    finish();
+                }
+            }
+        });
 
         viewModel.getNotificationsEnabled().observe(this, new Observer<Boolean>() {
             @Override

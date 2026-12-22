@@ -19,7 +19,16 @@ import java.util.List;
 
 public class CarScanAdapter extends RecyclerView.Adapter<CarScanAdapter.ScanViewHolder> {
 
+    public interface OnItemLongClickListener {
+        boolean onItemLongClick(CarScan scan, int position);
+    }
+
     private final List<CarScan> scans = new ArrayList<CarScan>();
+    private OnItemLongClickListener onItemLongClickListener;
+
+    public void setOnItemLongClickListener(OnItemLongClickListener listener) {
+        this.onItemLongClickListener = listener;
+    }
 
     public void setScans(List<CarScan> newScans) {
         scans.clear();
@@ -54,6 +63,19 @@ public class CarScanAdapter extends RecyclerView.Adapter<CarScanAdapter.ScanView
         } else {
             holder.carImageView.setImageDrawable(null);
         }
+
+        holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (onItemLongClickListener != null) {
+                    int pos = holder.getAdapterPosition();
+                    if (pos != RecyclerView.NO_POSITION && pos < scans.size()) {
+                        return onItemLongClickListener.onItemLongClick(scans.get(pos), pos);
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     @Override

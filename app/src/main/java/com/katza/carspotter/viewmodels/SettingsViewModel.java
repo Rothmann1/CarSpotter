@@ -9,19 +9,26 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.katza.carspotter.repositories.CarRepository;
 import com.katza.carspotter.repositories.SettingsRepository;
+import com.katza.carspotter.repositories.UserRepository;
 
 public class SettingsViewModel extends AndroidViewModel {
     private final SettingsRepository settingsRepository;
     private final CarRepository carRepository;
+    private final UserRepository userRepository;
     private final MutableLiveData<Boolean> notificationsEnabled = new MutableLiveData<Boolean>();
     private final MutableLiveData<Boolean> resetInProgress = new MutableLiveData<Boolean>(false);
     private final MutableLiveData<String> toastMessage = new MutableLiveData<String>();
+
+    private final MutableLiveData<String> userName = new MutableLiveData<String>();
+    private final MutableLiveData<Boolean> loggedOut = new MutableLiveData<Boolean>(false);
 
     public SettingsViewModel(@NonNull Application application) {
         super(application);
         this.settingsRepository = new SettingsRepository(application);
         this.carRepository = new CarRepository();
+        this.userRepository = new UserRepository();
         this.notificationsEnabled.setValue(settingsRepository.isNotificationsEnabled());
+        loadUserProfile();
     }
 
     public LiveData<Boolean> getNotificationsEnabled() {
@@ -34,6 +41,23 @@ public class SettingsViewModel extends AndroidViewModel {
 
     public LiveData<String> getToastMessage() {
         return toastMessage;
+    }
+
+    public LiveData<String> getUserName() {
+        return userName;
+    }
+
+    public LiveData<Boolean> getLoggedOut() {
+        return loggedOut;
+    }
+
+    private void loadUserProfile() {
+        userRepository.getUserName(new UserRepository.UserNameCallback() {
+            @Override
+            public void onResult(String name) {
+                userName.setValue(name);
+            }
+        });
     }
 
     public void updateNotificationsEnabled(boolean enabled) {
@@ -66,7 +90,7 @@ public class SettingsViewModel extends AndroidViewModel {
     }
 
     public void logout() {
-        // TODO: Add logout logic here
-        toastMessage.setValue("Logging out...");
+        userRepository.logout();
+        loggedOut.setValue(true);
     }
 }

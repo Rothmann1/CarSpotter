@@ -44,7 +44,7 @@ public class CarNetClient {
     }
 
     public CarNetClient(@NonNull String apiKey) {
-        this.apiKey = apiKey;
+        this.apiKey = apiKey.trim().replaceAll("^\"|\"$", "");
         this.httpClient = new OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(20, TimeUnit.SECONDS)
@@ -145,8 +145,8 @@ public class CarNetClient {
             throw new IllegalStateException(msg);
         }
 
-        String make = "Unknown";
-        String model = "Unknown";
+        String make = "";
+        String model = "";
         String generation = "";
         double confidence = 0.0;
 
@@ -159,7 +159,7 @@ public class CarNetClient {
             confidence = topMmg.optDouble("probability", confidence);
         }
 
-        String color = "Unknown";
+        String color = "";
         JSONArray colorArray = detection.optJSONArray("color");
         if (colorArray != null && colorArray.length() > 0) {
             color = colorArray.getJSONObject(0).optString("name", color);

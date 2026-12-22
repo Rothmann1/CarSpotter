@@ -86,6 +86,13 @@ public class MainViewModel extends ViewModel {
             @Override
             public void onSuccess(@NonNull CarScan recognizedScan) {
                 isRecognizing = false;
+
+                if (recognizedScan.getConfidence() < 0.35) {
+                    int percent = (int) Math.round(recognizedScan.getConfidence() * 100);
+                    statusMessageLiveData.setValue("Low confidence scan (" + percent + "%). Please try scanning again.");
+                    return;
+                }
+
                 recognizedScan.setPhoto(squarePhoto);
                 recognizedScan.setPhotoBase64(encoded);
 
@@ -113,6 +120,29 @@ public class MainViewModel extends ViewModel {
             public void onError(@NonNull Exception error) {
                 isRecognizing = false;
                 statusMessageLiveData.setValue("Scan failed: " + error.getMessage());
+            }
+        });
+    }
+
+    public void deleteScan(final CarScan scan) {
+        if (scan == null) return;
+
+        List<CarScan> current = scansLiveData.getValue();
+        if (current != null) {
+            List<CarScan> updated = new ArrayList<CarScan>(current);
+            updated.remove(scan);
+            scansLiveData.setValue(updated);
+        }
+
+        carRepository.deleteCarScan(scan, new CarRepository.OnDeleteCallback() {
+            @Override
+            public void onSuccess() {
+                statusMessageLiveData.setValue("Car scan deleted");
+            }
+
+            @Override
+            public void onError(Exception e) {
+                statusMessageLiveData.setValue("Failed to delete scan from Firebase");
             }
         });
     }

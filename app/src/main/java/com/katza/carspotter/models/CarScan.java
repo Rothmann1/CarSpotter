@@ -2,9 +2,13 @@ package com.katza.carspotter.models;
 
 import android.graphics.Bitmap;
 
+import com.google.firebase.firestore.DocumentId;
 import com.google.firebase.firestore.Exclude;
 
 public class CarScan {
+    @DocumentId
+    private String documentId;
+
     private String make;
     private String model;
     private String generation;
@@ -25,6 +29,9 @@ public class CarScan {
         this.confidence = confidence;
         this.timestamp = System.currentTimeMillis();
     }
+
+    public String getDocumentId() { return documentId; }
+    public void setDocumentId(String documentId) { this.documentId = documentId; }
 
     public String getMake() { return make; }
     public String getModel() { return model; }

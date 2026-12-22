@@ -12,6 +12,8 @@ val localProperties = Properties().apply {
     }
 }
 val carnetApiKey = localProperties.getProperty("CARNET_API_KEY", "")
+    .trim()
+    .removeSurrounding("\"")
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
 
@@ -59,6 +61,7 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
