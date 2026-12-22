@@ -49,9 +49,7 @@ public class MainViewModel extends ViewModel {
                             CarScan scan = safeList.get(i);
                             if (scan != null) {
                                 CarRarity calculated = RarityCalculator.calculateRarity(scan.getMake(), scan.getModel());
-                                if (calculated != CarRarity.COMMON) {
-                                    scan.setRarity(calculated.name());
-                                }
+                                scan.setRarity(calculated.name());
                                 if (scan.getPhoto() == null && scan.getPhotoBase64() != null) {
                                     scan.setPhoto(ImageUtils.base64ToBitmap(scan.getPhotoBase64()));
                                 }

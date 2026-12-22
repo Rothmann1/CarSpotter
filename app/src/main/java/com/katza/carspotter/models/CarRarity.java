@@ -1,14 +1,12 @@
 package com.katza.carspotter.models;
 
-import android.graphics.Color;
-
 public enum CarRarity {
-    COMMON("Common", Color.parseColor("#9E9E9E"), 10),
-    UNCOMMON("Uncommon", Color.parseColor("#4CAF50"), 25),
-    RARE("Rare", Color.parseColor("#2196F3"), 50),
-    EPIC("Epic", Color.parseColor("#9C27B0"), 150),
-    LEGENDARY("Legendary", Color.parseColor("#FF9800"), 500),
-    MYTHIC("Mythic", Color.parseColor("#F44336"), 1500);
+    COMMON("Common", 0xFF9E9E9E, 10),
+    UNCOMMON("Uncommon", 0xFF4CAF50, 25),
+    RARE("Rare", 0xFF2196F3, 50),
+    EPIC("Epic", 0xFF9C27B0, 150),
+    LEGENDARY("Legendary", 0xFFFF9800, 500),
+    MYTHIC("Mythic", 0xFFF44336, 1500);
 
     private final String displayName;
     private final int colorHex;
